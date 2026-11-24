@@ -1,0 +1,13 @@
+import {workspaceFetch} from './client';
+import React,{useEffect,useState} from 'react';
+import {Brain,Trash2,Plus} from 'lucide-react';
+type Item={id:number;text:string;created:string};
+type Data={enabled:boolean;items:Item[]};
+export function MemoryPanel(){
+ const [data,setData]=useState<Data|null>(null),[text,setText]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ async function call(path='',opts?:RequestInit){const r=await workspaceFetch('/api/memory'+path,opts);const j=await r.json();if(!r.ok)throw Error(j.detail||'Memory operation failed');return j}
+ async function refresh(){try{setData(await call());setError('')}catch(e){setError((e as Error).message)}}
+ useEffect(()=>{void refresh()},[]);
+ async function act(path:string,method:string,payload?:object){setBusy(true);try{await call(path,{method,headers:{'Content-Type':'application/json'},body:payload?JSON.stringify(payload):undefined});await refresh();return true}catch(e){setError((e as Error).message);return false}finally{setBusy(false)}}
+ return <section className="memory-panel"><div className="settings-row"><div><b><Brain size={17}/> Saved memory</b><p className="subtle">Explicit memories persist across new chats. Turning memory off stops using them; deletion removes the stored item. Deleting a memory also disables cross-chat recall. Existing chat transcripts are separate and can be deleted individually.</p></div><button className="soft" disabled={!data||busy} onClick={()=>void act('/settings','PUT',{enabled:!data?.enabled})}>{data?.enabled?'Memory on':'Memory off'}</button></div><form className="memory-form" onSubmit={async e=>{e.preventDefault();if(await act('','POST',{text}))setText('')}}><input aria-label="New memory" value={text} onChange={e=>setText(e.target.value)} placeholder="e.g. I prefer explanations in Hinglish" maxLength={1000}/><button className="primary" disabled={!data?.enabled||!text.trim()||busy}><Plus size={15}/> Save</button></form>{error&&<p role="alert">{error}</p>}{data?.items.map(m=><div className="settings-row" key={m.id}><div>{m.text}<p className="subtle">Saved {m.created}</p></div><button className="icon-btn" disabled={busy} aria-label={'Delete memory '+m.id} onClick={()=>void act('/'+m.id,'DELETE')}><Trash2 size={16}/></button></div>)}{data&&!data.items.length&&<p className="subtle">No saved memories. Try asking “Remember that I prefer Python.”</p>}{!!data?.items.length&&<button className="soft" disabled={busy} onClick={()=>{if(confirm('Delete all saved memory items? Chat history will remain.'))void act('','DELETE')}}>Clear saved memory</button>}</section>
+}

@@ -1,0 +1,92 @@
+# Single-host public service. Set a real domain, an encrypted data directory and your own key in .env.
+# Only Caddy is publicly reachable. No database, app, parser or Ollama ports are published.
+services:
+  gateway:
+    image: caddy:2.10.2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOCINTEL_DOMAIN: ${DOCINTEL_DOMAIN:?Set the public DNS hostname}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls-data:/data
+      - tls-config:/config
+    networks:
+      edge:
+        ipv4_address: 172.30.90.2
+    depends_on: [docintel]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
+  docintel:
+    build: .
+    environment:
+      DOCINTEL_DEPLOYMENT: public
+      DOCINTEL_ALLOWED_HOSTS: ${DOCINTEL_DOMAIN:?Set the public DNS hostname}
+      DOCINTEL_TRUSTED_PROXY_IPS: 172.30.90.2
+      DOCINTEL_OLLAMA_URL: http://ollama:11434
+      DOCINTEL_PARSER_URL: http://parser:8001
+      DOCINTEL_DATA: /data
+      DOCINTEL_ENCRYPTED_STORAGE_CONFIRMED: ${DOCINTEL_ENCRYPTED_STORAGE_CONFIRMED:-false}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      DOCINTEL_ALLOW_CLOUD: ${DOCINTEL_ALLOW_CLOUD:-false}
+      DOCINTEL_GLOBAL_DAILY_CALLS: ${DOCINTEL_GLOBAL_DAILY_CALLS:-800}
+      DOCINTEL_GLOBAL_DAILY_TOKENS: ${DOCINTEL_GLOBAL_DAILY_TOKENS:-180000}
+      DOCINTEL_GLOBAL_MINUTE_CALLS: ${DOCINTEL_GLOBAL_MINUTE_CALLS:-20}
+      DOCINTEL_GLOBAL_MINUTE_TOKENS: ${DOCINTEL_GLOBAL_MINUTE_TOKENS:-7500}
+      DOCINTEL_USER_DAILY_CALLS: ${DOCINTEL_USER_DAILY_CALLS:-40}
+      DOCINTEL_GUEST_DAILY_CALLS: ${DOCINTEL_GUEST_DAILY_CALLS:-60}
+      DOCINTEL_MAX_ACCOUNTS: ${DOCINTEL_MAX_ACCOUNTS:-100}
+    volumes:
+      - type: bind
+        source: ${DOCINTEL_DATA_DIR:?Create an encrypted host data directory first}
+        target: /data
+        bind:
+          create_host_path: false
+    depends_on: [parser, ollama]
+    networks: [edge, parsing, models]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:size=128m,mode=0700,uid=10001,gid=10001"]
+    pids_limit: 128
+    mem_limit: 2g
+  parser:
+    build: .
+    command: [python, -m, uvicorn, app.parser_service:app, --host, 0.0.0.0, --port, '8001', --workers, '1', --no-access-log, --no-server-header, --no-proxy-headers, --limit-concurrency, '4']
+    environment:
+      DOCINTEL_DEPLOYMENT: local
+      DOCINTEL_PARSER_CHILD: '1'
+    networks: [parsing]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=0700,uid=10001,gid=10001"]
+    pids_limit: 32
+    mem_limit: 768m
+    cpus: 1.0
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.11.10}
+    volumes:
+      - ollama-data:/root/.ollama
+    networks: [models]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 2g
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.90.0/24
+  parsing:
+    internal: true
+  models: {}
+volumes:
+  ollama-data:
+  tls-data:
+  tls-config:

@@ -1,0 +1,46 @@
+# Local credentials (only documented placeholders are tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+secrets.json
+# User data and models
+/data/
+**/data/
+**/uploads/
+**/logs/
+*.log
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+checkpoints/
+# Dependencies and generated files
+.venv*/
+venv/
+node_modules/
+dist/
+.vite/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+# OS and editors
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.zip

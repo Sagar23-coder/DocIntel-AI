@@ -1,0 +1,11 @@
+{$DOCINTEL_DOMAIN} {
+    # Do not enable body/header/access logging for this AI workspace.
+    request_body {
+        max_size 21MB
+    }
+    reverse_proxy docintel:8000 {
+        header_up X-Real-IP {http.request.remote.host}
+        header_up X-Forwarded-Proto https
+        flush_interval -1
+    }
+}

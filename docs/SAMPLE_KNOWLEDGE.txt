@@ -1,0 +1,7 @@
+Retrieval-Augmented Generation (RAG) is a technique that combines information retrieval with language model generation. A retrieval system selects relevant passages from a document collection. The language model uses those passages as context for its answer.
+
+Embeddings represent text as numerical vectors. Semantic search compares these vectors to retrieve passages with similar meanings. A vector database such as Qdrant stores embeddings and metadata.
+
+BM25 is a lexical retrieval method that scores documents using term frequency, inverse document frequency and document length. Hybrid search combines lexical and semantic retrieval. Reciprocal Rank Fusion can combine two ranked lists without treating their raw scores as directly comparable.
+
+Citation validation checks whether cited identifiers refer to available evidence. It does not by itself guarantee that the evidence supports every claim in an answer. Evaluation should measure retrieval quality and answer faithfulness separately.

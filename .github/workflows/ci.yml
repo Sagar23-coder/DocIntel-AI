@@ -1,0 +1,35 @@
+name: Source checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python scripts/check_repository.py --tracked
+      - name: Independent secret scans (redacted)
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.28.0 dir --redact=100 --no-banner /repo
+          docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.28.0 git --redact=100 --no-banner --log-opts=--all /repo
+      - run: python -m pip install -r backend/requirements.txt
+      - run: python -m pip install pip-audit
+      - run: python -m pip_audit
+      - run: python -m pytest -q
+        working-directory: backend
+      - run: |
+          test -f package-lock.json
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=high
+          npm run build
+        working-directory: frontend

@@ -1,0 +1,1 @@
+Neural information retrieval represents text with numerical embeddings. A query encoder maps a user's question to a vector, and a vector index retrieves semantically related passages. Reranking can refine a candidate list by scoring the question and each passage jointly. Evaluation should compare retrieval recall and ranking quality using labeled examples.
